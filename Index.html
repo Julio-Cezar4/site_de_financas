@@ -30,6 +30,14 @@ label.tog:hover{border-color:var(--ac)}
 .sv{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .si .ico{padding:2px 6px;font-size:13px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.sideCol{order:2;position:static}.anoWrap{order:3}footer{order:4}}
+/* Com Vale Cultura ligado: os dois painéis lado a lado (em telas médias voltam a empilhar) */
+body.comVc{max-width:1640px}
+body.comVc .grid{grid-template-columns:minmax(0,1fr) 576px}
+td.bt{white-space:nowrap;padding-left:6px}
+body.comVc .sideCol{flex-direction:row;align-items:flex-start}
+body.comVc .sideCol>.side{flex:1;min-width:0}
+@media(max-width:1180px){body.comVc .grid{grid-template-columns:minmax(0,1fr) 330px}body.comVc .sideCol{flex-direction:column;align-items:stretch}}
+@media(max-width:900px){body.comVc .grid{grid-template-columns:1fr}}
 .nav{display:flex;align-items:center;gap:10px}
 h1{font-size:26px;margin:0;min-width:210px;text-align:center;text-transform:capitalize;font-weight:650;letter-spacing:-.01em}
 .total{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px;align-items:flex-end}
@@ -204,7 +212,7 @@ function novaAss() { abrir('assin'); }
 function novoVc() { abrir('vc'); }
 
 function botoes(it) {
-  return `<td class="n"><button class="ico" onclick="editar('${it.id}')">Editar</button>
+  return `<td class="n bt"><button class="ico" onclick="editar('${it.id}')">Editar</button>
     <button class="ico" onclick="excluir('${it.id}')">Excluir</button></td>`;
 }
 const quem = it => usar() ? `<td>${it.pessoa ? `<span class="tag">${esc(it.pessoa)}</span>` : '<span class="mut">Eu</span>'}</td>` : '';
@@ -277,7 +285,7 @@ function painel(alvo, titulo, itens, m, vazio, botao, ck) {
   $(alvo).innerHTML = `<h2>${titulo}</h2>
     <div class="tt">${brl(soma(vis))}<span class="mut" style="font-size:13px;font-weight:400"> neste mês</span></div>` +
     (vis.length ? vis.map(it => {
-      const info = [ck && usar() ? (it.pessoa || 'Eu') : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
+      const info = [ck && it.pessoa ? it.pessoa : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
       const caixa = ck ? `<input type="checkbox" style="margin-top:3px" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)">` : '';
       return `<div class="si ${ck && pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${caixa}<div><div class="nm">${esc(it.desc)}</div><small>${info}</small></div></div>
         <div class="sv">${brl(it.valor)}<br><button class="ico" onclick="editar('${it.id}')">Editar</button><button class="ico" onclick="excluir('${it.id}')">Excluir</button></div></div>`;
@@ -290,6 +298,7 @@ function renderAssin(m) {
 }
 function renderVc(m) {
   $('vc').hidden = !usaVc();
+  document.body.classList.toggle('comVc', usaVc());
   if (usaVc()) painel('vc', 'Vale Cultura', S.itens.filter(ehVc), m, 'Nenhum gasto no Vale Cultura neste mês.',
     '<button class="pri" onclick="novoVc()">Novo gasto</button>');
 }
