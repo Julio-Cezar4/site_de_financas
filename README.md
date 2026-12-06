@@ -1,8 +1,9 @@
-﻿# Site de Finanças
+# Site de Finanças
 
 App web do Google Apps Script para acompanhar a fatura do cartão: compras à vista e parceladas, assinaturas, meses pagos e pessoas que dividem o cartão. Cada pessoa que abre o app ganha a própria planilha no Drive.
 
-- `Código.js`: servidor (no editor aparece como Código.gs) (lê e grava na planilha).
+- `Código.js`: servidor, que lê e grava na planilha (no editor do Apps Script aparece como `Código.gs`).
+- `appsscript.json`: manifesto do projeto (fuso horário, permissões do app web).
 - `Index.html`: interface.
 - `.clasp.json`: liga esta pasta ao projeto do Apps Script.
 
