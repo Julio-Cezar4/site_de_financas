@@ -29,7 +29,7 @@ label.tog:hover{border-color:var(--ac)}
 .si small{display:block;color:var(--mut)}
 .sv{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .si .ico{padding:2px 6px;font-size:13px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.sideCol{order:2;position:static}.anoWrap{order:3}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.sideCol{order:2;position:static}.anoWrap{order:3}footer{order:4}}
 .nav{display:flex;align-items:center;gap:10px}
 h1{font-size:26px;margin:0;min-width:210px;text-align:center;text-transform:capitalize;font-weight:650;letter-spacing:-.01em}
 .total{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px;align-items:flex-end}
@@ -50,7 +50,7 @@ button.perigo:hover{background:#fca5a5;border-color:#fca5a5}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;vertical-align:middle;border:1.5px solid var(--mut);border-radius:4px;background:transparent;cursor:pointer;position:relative}
 input[type=checkbox]:hover{border-color:#22c55e}
 input[type=checkbox]:checked{background:#22c55e;border-color:#22c55e}
-input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #052e16;border-width:0 2px 2px 0;transform:rotate(45deg)}
+input[type=checkbox]:checked::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:10px;border:solid #052e16;border-width:0 2px 2px 0;transform:translate(-50%,-68%) rotate(45deg)}
 td.ck input,.si input{margin:0}
 th.ck,td.ck{width:34px;padding-right:0}
 tr.pago td:not(.ck),.si.pago>div,.si.pago .sv{opacity:.5}
@@ -75,7 +75,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tag{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:12px}
 .mut{color:var(--mut)}
 .vazio{padding:40px;text-align:center;color:var(--mut);background:var(--panel);border:1px dashed var(--line);border-radius:12px}
-footer{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+footer{display:flex;gap:10px;flex-wrap:wrap}
 dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(420px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 14px;font-size:18px}
@@ -102,19 +102,19 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
   <div class="main">
     <section id="lista"></section>
     <section class="anoWrap" id="anoTab" aria-label="Detalhamento do ano"></section>
+    <!-- rodapé fica na coluna principal, logo abaixo da tabela do ano, para não sobrar espaço vazio -->
+    <footer>
+      <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
+      <label class="tog"><input type="checkbox" id="c_vc" onchange="togVc(this.checked)">Uso Vale Cultura</label>
+      <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
+      <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
+    </footer>
   </div>
   <aside class="sideCol">
     <section class="side" id="assin"></section>
     <section class="side" id="vc" hidden></section>
   </aside>
 </div>
-
-<footer>
-  <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
-  <label class="tog"><input type="checkbox" id="c_vc" onchange="togVc(this.checked)">Uso Vale Cultura</label>
-  <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
-  <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
-</footer>
 
 <dialog id="dlg">
   <h2 id="dlgTitulo"></h2>
