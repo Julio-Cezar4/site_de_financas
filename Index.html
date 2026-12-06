@@ -34,6 +34,12 @@ h1{font-size:26px;margin:0;min-width:210px;text-align:center;text-transform:capi
 .lbl{color:var(--mut);font-size:13px;margin-bottom:6px}
 .sub{font-size:22px;font-weight:600}
 .sub.rec{color:var(--ac)}
+.de{color:var(--mut);font-size:12px;min-height:18px;margin-top:4px;font-variant-numeric:tabular-nums}
+button.perigo{background:#f87171;color:#2a0808;border-color:#f87171;font-weight:600}
+button.perigo:hover{background:#fca5a5;border-color:#fca5a5}
+#dlgOk{width:min(380px,92vw)}
+#dlgOk p{margin:0;font-size:14px;line-height:1.5}
+#dlgOk b{color:var(--tx);font-weight:600}
 .add{display:flex;gap:8px;margin-bottom:14px}.add input{margin:0}
 .pp{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
 .pp b{flex:1;font-weight:500}
@@ -137,6 +143,15 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
   <div class="acts"><button onclick="dlgCfg.close()">Concluir</button></div>
 </dialog>
 
+<dialog id="dlgOk" aria-labelledby="okTit" aria-describedby="okMsg">
+  <h2 id="okTit"></h2>
+  <p id="okMsg" class="mut"></p>
+  <div class="acts">
+    <button id="okNao" onclick="dlgOk.close()">Cancelar</button>
+    <button id="okSim" onclick="dlgOk.close('sim')"></button>
+  </div>
+</dialog>
+
 <script>
 const $ = id => document.getElementById(id);
 const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -161,7 +176,7 @@ const soma = l => l.reduce((t, it) => t + it.valor, 0);
 
 function carregar() {
   google.script.run.withSuccessHandler(d => { S.itens = d.itens; S.cfg = d.cfg; S.ok = true; $('lnk').href = d.url; render(); })
-    .withFailureHandler(e => alert('Erro: ' + e.message)).getDados();
+    .withFailureHandler(e => avisar('Erro ao carregar', e.message)).getDados();
 }
 function mover(d) { S.mes += d; render(); }
 function pagar(ids, v) {
@@ -195,14 +210,20 @@ function render() {
   const lista = doMes(m), total = soma(lista);
   const compras = lista.filter(i => i.parcelas !== 0).sort((a, b) => idx(a.inicio) - idx(b.inicio)), subs = lista.filter(i => i.parcelas === 0);
 
-  let h = `<div><div class="lbl">Fatura do mês</div><div class="big">${brl(total)}</div></div>
-    <div><div class="lbl">Falta pagar</div><div class="sub rec">${brl(soma(lista.filter(i => !pg(i, m))))}</div></div>`;
+  // Cada quadro mostra quanto falta (some o que já foi marcado como pago) e, abaixo, o total do mês.
+  const falta = l => soma(l.filter(i => !pg(i, m)));
+  const quadro = (lbl, l, cls, semTotal) => {
+    const t = soma(l), f = falta(l);
+    return `<div><div class="lbl">${lbl}</div><div class="sub ${cls || ''}">${brl(f)}</div>
+      <div class="de">${f !== t && !semTotal ? (f ? 'de ' + brl(t) : 'tudo pago (' + brl(t) + ')') : ''}</div></div>`;
+  };
+  let h = `<div><div class="lbl">Fatura do mês</div><div class="big">${brl(total)}</div><div class="de"></div></div>` +
+    quadro('Falta pagar', lista, 'rec', true);
   if (usar()) {
-    h += `<div><div class="lbl">Minha parte</div><div class="sub">${brl(soma(lista.filter(i => !i.pessoa)))}</div></div>`;
+    h += quadro('Minha parte', lista.filter(i => !i.pessoa));
     const por = {};
-    lista.filter(i => i.pessoa).forEach(i => por[i.pessoa] = (por[i.pessoa] || 0) + i.valor);
-    S.cfg.pessoas.forEach(p => por[p] = por[p] || 0);
-    Object.keys(por).forEach(p => h += `<div><div class="lbl">${esc(p)} te deve</div><div class="sub rec">${brl(por[p])}</div></div>`);
+    lista.filter(i => i.pessoa).forEach(i => (por[i.pessoa] = por[i.pessoa] || []).push(i));
+    Object.keys(por).filter(p => soma(por[p]) > 0).forEach(p => h += quadro(`${esc(p)} te deve`, por[p], 'rec'));
   }
   $('resumo').innerHTML = h;
 
@@ -285,8 +306,8 @@ function editar(id) {
 }
 function salvar() {
   const a = modo === 'assin', valor = parseFloat($('f_valor').value);
-  if (!$('f_desc').value.trim() || !(valor >= 0) || !$('f_ini').value) { alert('Preencha descrição, valor e mês.'); return; }
-  if (a && $('f_fim').value && $('f_fim').value < $('f_ini').value) { alert('O último mês não pode ser antes do início.'); return; }
+  if (!$('f_desc').value.trim() || !(valor >= 0) || !$('f_ini').value) { avisar('Faltam informações', 'Preencha descrição, valor e mês.'); return; }
+  if (a && $('f_fim').value && $('f_fim').value < $('f_ini').value) { avisar('Data inválida', 'O último mês não pode ser antes do início.'); return; }
   const it = {
     id: $('f_id').value, desc: $('f_desc').value.trim(), valor, inicio: $('f_ini').value,
     parcelas: a ? 0 : ($('f_tipo').value === 'n' ? Math.max(2, parseInt($('f_parc').value) || 2) : 1),
@@ -306,10 +327,32 @@ function envia(fn, arg) {
   $('st').textContent = 'Salvando…'; pend++;
   const fim = () => { if (--pend === 0) $('st').textContent = ''; };
   google.script.run.withSuccessHandler(fim)
-    .withFailureHandler(e => { fim(); alert('Erro ao salvar: ' + e.message); carregar(); })[fn](arg);
+    .withFailureHandler(e => { fim(); avisar('Erro ao salvar', e.message); carregar(); })[fn](arg);
 }
-function excluir(id) {
-  if (!confirm('Excluir este item de todos os meses?')) return;
+
+// Janela de confirmação do próprio app (no lugar do confirm/alert do navegador).
+function confirmar(titulo, msgHtml, sim, perigo) {
+  return new Promise(res => {
+    const d = $('dlgOk');
+    $('okTit').textContent = titulo;
+    $('okMsg').innerHTML = msgHtml;
+    $('okSim').textContent = sim || 'Confirmar';
+    $('okSim').className = perigo ? 'perigo' : 'pri';
+    $('okNao').hidden = false;
+    d.returnValue = '';
+    d.onclose = () => res(d.returnValue === 'sim');
+    d.showModal(); $('okNao').focus();
+  });
+}
+function avisar(titulo, msg) {
+  confirmar(titulo, esc(msg), 'OK');
+  $('okNao').hidden = true; $('okSim').focus();
+}
+
+async function excluir(id) {
+  const it = S.itens.find(x => x.id === id);
+  const oque = it.parcelas === 0 ? 'Excluir assinatura?' : 'Excluir lançamento?';
+  if (!await confirmar(oque, `<b>${esc(it.desc)}</b> sai de todos os meses. Não dá para desfazer.`, 'Excluir', true)) return;
   S.itens = S.itens.filter(x => x.id !== id); render();
   envia('excluirItem', id);
 }
@@ -327,12 +370,12 @@ function addPessoa() {
   if (n && !S.cfg.pessoas.some(p => p.toLowerCase() === n.toLowerCase())) { S.cfg.pessoas.push(n); salvaPessoas(); }
   $('c_nome').value = ''; $('c_nome').focus();
 }
-function rmPessoa(i) {
+async function rmPessoa(i) {
   const n = S.cfg.pessoas[i], q = S.itens.filter(x => x.pessoa === n).length;
-  if (q && !confirm(`${n} tem ${q} lançamento(s) registrado(s). Eles continuam com esse nome. Remover da lista mesmo?`)) return;
+  if (q && !await confirmar(`Remover ${n}?`, `<b>${esc(n)}</b> tem ${q} lançamento(s) registrado(s). Eles continuam com esse nome.`, 'Remover', true)) return;
   S.cfg.pessoas.splice(i, 1); salvaPessoas();
 }
-const dlg = $('dlg'), dlgCfg = $('dlgCfg');
+const dlg = $('dlg'), dlgCfg = $('dlgCfg'), dlgOk = $('dlgOk');
 render(); carregar();
 </script>
 </body>
