@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--bg:#10131a;--panel:#171c26;--line:#262d3b;--tx:#e8ebf2;--mut:#8a93a8;--ac:#5eead4;--ac2:#1f3b3a;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px;max-width:1320px;margin-inline:auto}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.pri{background:var(--ac);color:#062925;border-color:var(--ac);font-weight:600}
+button.ico{padding:4px 10px;color:var(--mut)}
+button.on{border-color:var(--ac);color:var(--ac)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:16px}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.side h2{font-size:16px;margin:0 0 2px}
+.side .tt{font-size:26px;font-weight:650;margin-bottom:10px}
+.si{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.si.off{opacity:.5}
+.si small{display:block;color:var(--mut)}
+.sv{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.si .ico{padding:2px 6px;font-size:13px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.side{order:2;position:static}.anoWrap{order:3}}
+.nav{display:flex;align-items:center;gap:10px}
+h1{font-size:26px;margin:0;min-width:210px;text-align:center;text-transform:capitalize;font-weight:650;letter-spacing:-.01em}
+.total{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px;align-items:flex-end}
+.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.lbl{color:var(--mut);font-size:13px;margin-bottom:6px}
+.sub{font-size:22px;font-weight:600}
+.sub.rec{color:var(--ac)}
+.add{display:flex;gap:8px;margin-bottom:14px}.add input{margin:0}
+.pp{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.pp b{flex:1;font-weight:500}
+.av{width:34px;height:34px;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-weight:650}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;vertical-align:middle;border:1.5px solid var(--mut);border-radius:4px;background:transparent;cursor:pointer;position:relative}
+input[type=checkbox]:hover{border-color:#22c55e}
+input[type=checkbox]:checked{background:#22c55e;border-color:#22c55e}
+input[type=checkbox]:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #052e16;border-width:0 2px 2px 0;transform:rotate(45deg)}
+td.ck input,.si input{margin:0}
+th.ck,td.ck{width:34px;padding-right:0}
+tr.pago td:not(.ck),.si.pago>div,.si.pago .sv{opacity:.5}
+tr.pago .nm,.si.pago .nm{text-decoration:line-through}
+.chev{background:none;border:0;padding:0;color:inherit;font-weight:600}
+.chev:hover{color:var(--ac)}
+.anoWrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.anoWrap table{border:0;border-radius:0;font-size:13px}
+.anoWrap th,.anoWrap td{padding:8px 8px;white-space:nowrap}
+.anoWrap th:first-child,.anoWrap td:first-child{position:sticky;left:0;background:var(--panel);min-width:140px}
+.anoWrap th{cursor:pointer;text-transform:capitalize}
+.anoWrap .cur{background:#1b2a2d}
+.anoWrap tr.sr td:first-child{padding-left:26px;color:var(--mut)}
+.anoWrap tr.tot td{font-weight:650;border-top:1px solid var(--ac)}
+.anoWrap tr.tot td.cur{color:var(--ac)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{text-align:left;color:var(--mut);font-weight:500;font-size:13px;padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+tr.off td{opacity:.5}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:12px}
+.mut{color:var(--mut)}
+.vazio{padding:40px;text-align:center;color:var(--mut);background:var(--panel);border:1px dashed var(--line);border-radius:12px}
+footer{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 14px;font-size:18px}
+label{display:block;margin-bottom:12px;color:var(--mut);font-size:13px}
+input,select{display:block;width:100%;margin-top:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
+.chk{color:var(--tx);font-size:15px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:640px){body{padding:14px}.big{font-size:34px}h1{font-size:21px;min-width:150px}.hm{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <button onclick="mover(-1)" aria-label="Mês anterior">‹</button>
+    <h1 id="mesTitulo"></h1>
+    <button onclick="mover(1)" aria-label="Próximo mês">›</button>
+  </div>
+  <button class="pri" onclick="novo()">Novo lançamento</button>
+</header>
+
+<section class="total" id="resumo"></section>
+<div class="grid">
+  <div class="main">
+    <section id="lista"></section>
+    <section class="anoWrap" id="anoTab" aria-label="Detalhamento do ano"></section>
+  </div>
+  <aside class="side" id="assin"></aside>
+</div>
+
+<footer>
+  <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
+  <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
+  <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
+</footer>
+
+<dialog id="dlg">
+  <h2 id="dlgTitulo"></h2>
+  <input type="hidden" id="f_id">
+  <label>Descrição<input id="f_desc"></label>
+  <label><span id="lblValor"></span><input id="f_valor" type="number" step="0.01" min="0"></label>
+  <label id="boxTipo">Tipo
+    <select id="f_tipo" onchange="tipoMudou()">
+      <option value="1">Compra à vista</option>
+      <option value="n">Compra parcelada</option>
+    </select>
+  </label>
+  <label id="boxParc" hidden>Número de parcelas<input id="f_parc" type="number" min="2" value="2"></label>
+  <label><span id="lblIni"></span><input id="f_ini" type="month"></label>
+  <label id="boxFim" hidden>Último mês (opcional, para assinatura cancelada)<input id="f_fim" type="month"></label>
+  <label id="boxPes" hidden>Quem paga
+    <select id="f_pes"></select>
+  </label>
+  <div class="acts">
+    <button onclick="dlg.close()">Cancelar</button>
+    <button class="pri" onclick="salvar()">Salvar</button>
+  </div>
+</dialog>
+
+<dialog id="dlgCfg">
+  <h2>Pessoas dividindo o cartão</h2>
+  <p class="mut" style="font-size:13px;margin:0 0 14px">Adicione quem paga parte da fatura. Em cada lançamento você escolhe quem paga, e o painel mostra quanto cada pessoa te deve no mês.</p>
+  <div class="add">
+    <input id="c_nome" placeholder="Nome da pessoa" aria-label="Nome da pessoa" onkeydown="if(event.key==='Enter')addPessoa()">
+    <button class="pri" onclick="addPessoa()">Adicionar</button>
+  </div>
+  <div id="c_lista"></div>
+  <div class="acts"><button onclick="dlgCfg.close()">Concluir</button></div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const idx = s => { const [a, m] = s.split('-').map(Number); return a * 12 + m - 1; };
+const mesFmt = s => MESES[idx(s) % 12].slice(0, 3) + '/' + s.slice(0, 4);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = new Date(), HOJE = hoje.getFullYear() * 12 + hoje.getMonth();
+let S = { itens: [], cfg: { usar: false, pessoas: [] }, mes: HOJE + 1, aba: 'fat' };
+let modo = 'compra';
+const pg = (it, m) => it.pagos.includes(mesStr(m));
+const usar = () => S.cfg.pessoas.length > 0 || S.itens.some(i => i.pessoa);
+
+function ativo(it, m) {
+  const i = idx(it.inicio);
+  if (m < i) return false;
+  if (it.parcelas === 0) return !it.fim || m <= idx(it.fim);
+  return m < i + it.parcelas;
+}
+const doMes = m => S.itens.filter(it => ativo(it, m));
+const soma = l => l.reduce((t, it) => t + it.valor, 0);
+
+function carregar() {
+  google.script.run.withSuccessHandler(d => { S.itens = d.itens; S.cfg = d.cfg; S.ok = true; $('lnk').href = d.url; render(); })
+    .withFailureHandler(e => alert('Erro: ' + e.message)).getDados();
+}
+function mover(d) { S.mes += d; render(); }
+function pagar(ids, v) {
+  const mm = mesStr(S.mes), mud = [];
+  ids.forEach(id => {
+    const it = S.itens.find(x => x.id === id), set = new Set(it.pagos);
+    if (v) set.add(mm); else set.delete(mm);
+    it.pagos = [...set]; mud.push({ id, pagos: it.pagos });
+  });
+  render();
+  envia('salvarPagos', mud);
+}
+function novo() { abrir('compra'); }
+function novaAss() { abrir('assin'); }
+
+function botoes(it) {
+  return `<td class="n"><button class="ico" onclick="editar('${it.id}')">Editar</button>
+    <button class="ico" onclick="excluir('${it.id}')">Excluir</button></td>`;
+}
+const quem = it => usar() ? `<td>${it.pessoa ? `<span class="tag">${esc(it.pessoa)}</span>` : '<span class="mut">Eu</span>'}</td>` : '';
+
+function render() {
+  const m = S.mes, ano = Math.floor(m / 12);
+  $('mesTitulo').textContent = MESES[m % 12] + ' ' + ano;
+  $('btnPes').textContent = 'Pessoas dividindo o cartão' + (S.cfg.pessoas.length ? ` (${S.cfg.pessoas.length})` : '');
+  if (!S.ok) {
+    ['resumo', 'assin', 'anoTab'].forEach(i => $(i).innerHTML = '');
+    $('lista').innerHTML = '<div class="vazio">Carregando…</div>';
+    return;
+  }
+  const lista = doMes(m), total = soma(lista);
+  const compras = lista.filter(i => i.parcelas !== 0).sort((a, b) => idx(a.inicio) - idx(b.inicio)), subs = lista.filter(i => i.parcelas === 0);
+
+  let h = `<div><div class="lbl">Fatura do mês</div><div class="big">${brl(total)}</div></div>
+    <div><div class="lbl">Falta pagar</div><div class="sub rec">${brl(soma(lista.filter(i => !pg(i, m))))}</div></div>`;
+  if (usar()) {
+    h += `<div><div class="lbl">Minha parte</div><div class="sub">${brl(soma(lista.filter(i => !i.pessoa)))}</div></div>`;
+    const por = {};
+    lista.filter(i => i.pessoa).forEach(i => por[i.pessoa] = (por[i.pessoa] || 0) + i.valor);
+    S.cfg.pessoas.forEach(p => por[p] = por[p] || 0);
+    Object.keys(por).forEach(p => h += `<div><div class="lbl">${esc(p)} te deve</div><div class="sub rec">${brl(por[p])}</div></div>`);
+  }
+  $('resumo').innerHTML = h;
+
+  if (!lista.length) {
+    $('lista').innerHTML = '<div class="vazio">Nenhum lançamento neste mês. Use “Novo lançamento” para começar.</div>';
+  } else {
+    $('lista').innerHTML = `<table><thead><tr><th class="ck" title="Pago"></th><th>Descrição</th><th class="hm">Parcela</th>${usar() ? '<th>Quem paga</th>' : ''}<th class="n">Valor</th><th></th></tr></thead><tbody>` +
+      compras.map(it => {
+        const p = it.parcelas === 1 ? 'à vista' : `${m - idx(it.inicio) + 1}/${it.parcelas}`;
+        return `<tr class="${pg(it, m) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)"></td><td><span class="nm">${esc(it.desc)}</span></td><td class="mut hm">${p}</td>${quem(it)}<td class="n">${brl(it.valor)}</td>${botoes(it)}</tr>`;
+      }).join('') +
+      (subs.length ? `<tr class="${subs.every(i => pg(i, m)) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar todas as assinaturas como pagas" ${subs.every(i => pg(i, m)) ? 'checked' : ''} onchange="pagar([${subs.map(i => `'${i.id}'`).join(',')}], this.checked)"></td><td><span class="nm">Assinaturas</span></td><td class="mut hm">mensal</td>${usar() ? '<td class="mut">—</td>' : ''}<td class="n">${brl(soma(subs))}</td><td></td></tr>` : '') +
+      '</tbody></table>';
+  }
+  renderAssin(m);
+  renderAno(ano);
+}
+
+function renderAno(ano) {
+  const base = ano * 12, cur = S.mes % 12, meses = [...Array(12).keys()];
+  const algum = it => meses.some(k => ativo(it, base + k));
+  const compras = S.itens.filter(i => i.parcelas !== 0 && algum(i)).sort((a, b) => idx(a.inicio) - idx(b.inicio));
+  const subs = S.itens.filter(i => i.parcelas === 0 && algum(i)).sort((a, b) => a.desc.localeCompare(b.desc));
+  const n2 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const cels = f => meses.map(k => { const v = f(base + k); return `<td class="n ${k === cur ? 'cur' : ''}">${v ? n2(v) : ''}</td>`; }).join('');
+  const linha = (it, cls) => `<tr class="${cls || ''}"><td>${esc(it.desc)}</td>${cels(m => ativo(it, m) ? it.valor : 0)}</tr>`;
+  $('anoTab').innerHTML = `<table><thead><tr><th>${ano}</th>${meses.map(k =>
+      `<th class="n ${k === cur ? 'cur' : ''}" onclick="S.mes=${base + k};render()">${MESES[k].slice(0, 3)}</th>`).join('')}</tr></thead><tbody>` +
+    compras.map(i => linha(i)).join('') +
+    (subs.length ? `<tr><td><button class="chev" onclick="S.exp=!S.exp;render()" aria-expanded="${!!S.exp}">${S.exp ? '▾' : '▸'} Assinaturas</button></td>${cels(m => soma(subs.filter(i => ativo(i, m))))}</tr>` +
+      (S.exp ? subs.map(i => linha(i, 'sr')).join('') : '') : '') +
+    `<tr class="tot"><td>Fatura</td>${cels(m => soma(doMes(m)))}</tr></tbody></table>`;
+}
+
+function renderAssin(m) {
+  const todas = S.itens.filter(i => i.parcelas === 0).sort((a, b) => a.desc.localeCompare(b.desc));
+  const vis = todas.filter(i => ativo(i, m));
+  const tot = soma(todas.filter(i => ativo(i, m)));
+  $('assin').innerHTML = `<h2>Assinaturas</h2>
+    <div class="tt">${brl(tot)}<span class="mut" style="font-size:13px;font-weight:400"> neste mês</span></div>` +
+    (vis.length ? vis.map(it => {
+      const info = [usar() ? (it.pessoa || 'Eu') : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
+      return `<div class="si ${pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" style="margin-top:3px" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)"><div><div class="nm">${esc(it.desc)}</div><small>${info}</small></div></div>
+        <div class="sv">${brl(it.valor)}<br><button class="ico" onclick="editar('${it.id}')">Editar</button><button class="ico" onclick="excluir('${it.id}')">Excluir</button></div></div>`;
+    }).join('') : '<div class="mut" style="padding:10px 0;border-top:1px solid var(--line)">Nenhuma assinatura neste mês.</div>') +
+    `<div class="acts"><button class="pri" onclick="novaAss()">Nova assinatura</button></div>`;
+}
+
+function tipoMudou() { $('boxParc').hidden = $('f_tipo').value !== 'n'; }
+function mesStr(m) { return Math.floor(m / 12) + '-' + String(m % 12 + 1).padStart(2, '0'); }
+
+function preencherPessoas(sel) {
+  const nomes = new Set(S.cfg.pessoas);
+  if (sel) nomes.add(sel);
+  $('f_pes').innerHTML = '<option value="">Eu</option>' + [...nomes].map(n => `<option>${esc(n)}</option>`).join('');
+  $('f_pes').value = sel || '';
+  $('boxPes').hidden = !usar();
+}
+
+function abrir(m, it) {
+  modo = m;
+  const a = m === 'assin';
+  $('dlgTitulo').textContent = a ? (it ? 'Editar assinatura' : 'Nova assinatura') : (it ? 'Editar lançamento' : 'Novo lançamento');
+  $('lblValor').textContent = a ? 'Valor mensal (R$)' : 'Valor da parcela (R$)';
+  $('lblIni').textContent = a ? 'Começa em' : 'Primeiro mês na fatura';
+  $('boxTipo').hidden = a; $('boxFim').hidden = !a;
+  $('f_id').value = it ? it.id : '';
+  $('f_desc').value = it ? it.desc : '';
+  $('f_valor').value = it ? it.valor : '';
+  $('f_ini').value = it ? it.inicio : mesStr(S.mes);
+  $('f_fim').value = it ? it.fim : '';
+  $('f_tipo').value = it && it.parcelas > 1 ? 'n' : '1';
+  $('f_parc').value = it && it.parcelas > 1 ? it.parcelas : 2;
+  preencherPessoas(it ? it.pessoa : ''); tipoMudou();
+  $('dlg').showModal(); $('f_desc').focus();
+}
+function editar(id) {
+  const it = S.itens.find(x => x.id === id);
+  abrir(it.parcelas === 0 ? 'assin' : 'compra', it);
+}
+function salvar() {
+  const a = modo === 'assin', valor = parseFloat($('f_valor').value);
+  if (!$('f_desc').value.trim() || !(valor >= 0) || !$('f_ini').value) { alert('Preencha descrição, valor e mês.'); return; }
+  if (a && $('f_fim').value && $('f_fim').value < $('f_ini').value) { alert('O último mês não pode ser antes do início.'); return; }
+  const it = {
+    id: $('f_id').value, desc: $('f_desc').value.trim(), valor, inicio: $('f_ini').value,
+    parcelas: a ? 0 : ($('f_tipo').value === 'n' ? Math.max(2, parseInt($('f_parc').value) || 2) : 1),
+    fim: a ? $('f_fim').value : '',
+    pagos: (S.itens.find(x => x.id === $('f_id').value) || { pagos: [] }).pagos,
+    pessoa: usar() ? $('f_pes').value : ''
+  };
+  $('dlg').close();
+  if (!it.id) it.id = crypto.randomUUID ? crypto.randomUUID() : 'i' + Date.now() + Math.random().toString(36).slice(2);
+  const i = S.itens.findIndex(x => x.id === it.id);
+  if (i >= 0) S.itens[i] = it; else S.itens.push(it);
+  render();               // atualiza na hora; a planilha é gravada em segundo plano
+  envia('salvarItem', it);
+}
+let pend = 0;
+function envia(fn, arg) {
+  $('st').textContent = 'Salvando…'; pend++;
+  const fim = () => { if (--pend === 0) $('st').textContent = ''; };
+  google.script.run.withSuccessHandler(fim)
+    .withFailureHandler(e => { fim(); alert('Erro ao salvar: ' + e.message); carregar(); })[fn](arg);
+}
+function excluir(id) {
+  if (!confirm('Excluir este item de todos os meses?')) return;
+  S.itens = S.itens.filter(x => x.id !== id); render();
+  envia('excluirItem', id);
+}
+
+function renderPessoas() {
+  const l = S.cfg.pessoas;
+  $('c_lista').innerHTML = l.length ? l.map((p, i) =>
+    `<div class="pp"><span class="av">${esc(p.charAt(0).toUpperCase())}</span><b>${esc(p)}</b><button class="ico" onclick="rmPessoa(${i})">Remover</button></div>`).join('')
+    : '<div class="vazio" style="padding:20px">Ninguém por aqui ainda. Adicione quem paga parte da fatura.</div>';
+}
+function abrirCfg() { renderPessoas(); $('dlgCfg').showModal(); $('c_nome').focus(); }
+function salvaPessoas() { renderPessoas(); render(); envia('salvarCfg', { pessoas: S.cfg.pessoas }); }
+function addPessoa() {
+  const n = $('c_nome').value.trim();
+  if (n && !S.cfg.pessoas.some(p => p.toLowerCase() === n.toLowerCase())) { S.cfg.pessoas.push(n); salvaPessoas(); }
+  $('c_nome').value = ''; $('c_nome').focus();
+}
+function rmPessoa(i) {
+  const n = S.cfg.pessoas[i], q = S.itens.filter(x => x.pessoa === n).length;
+  if (q && !confirm(`${n} tem ${q} lançamento(s) registrado(s). Eles continuam com esse nome. Remover da lista mesmo?`)) return;
+  S.cfg.pessoas.splice(i, 1); salvaPessoas();
+}
+const dlg = $('dlg'), dlgCfg = $('dlgCfg');
+render(); carregar();
+</script>
+</body>
+</html>
