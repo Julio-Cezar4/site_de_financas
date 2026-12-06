@@ -17,7 +17,10 @@ button.ico{padding:4px 10px;color:var(--mut)}
 button.on{border-color:var(--ac);color:var(--ac)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
-.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:16px}
+.sideCol{display:flex;flex-direction:column;gap:18px;position:sticky;top:16px;min-width:0}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+label.tog{display:flex;align-items:center;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--tx);font-size:15px;cursor:pointer}
+label.tog:hover{border-color:var(--ac)}
 .main{display:flex;flex-direction:column;gap:18px;min-width:0}
 .side h2{font-size:16px;margin:0 0 2px}
 .side .tt{font-size:26px;font-weight:650;margin-bottom:10px}
@@ -26,7 +29,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .si small{display:block;color:var(--mut)}
 .sv{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
 .si .ico{padding:2px 6px;font-size:13px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.side{order:2;position:static}.anoWrap{order:3}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.main{display:contents}#lista{order:1}.sideCol{order:2;position:static}.anoWrap{order:3}}
 .nav{display:flex;align-items:center;gap:10px}
 h1{font-size:26px;margin:0;min-width:210px;text-align:center;text-transform:capitalize;font-weight:650;letter-spacing:-.01em}
 .total{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:22px;align-items:flex-end}
@@ -100,11 +103,15 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
     <section id="lista"></section>
     <section class="anoWrap" id="anoTab" aria-label="Detalhamento do ano"></section>
   </div>
-  <aside class="side" id="assin"></aside>
+  <aside class="sideCol">
+    <section class="side" id="assin"></section>
+    <section class="side" id="vc" hidden></section>
+  </aside>
 </div>
 
 <footer>
   <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
+  <label class="tog"><input type="checkbox" id="c_vc" onchange="togVc(this.checked)">Uso Vale Cultura</label>
   <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
   <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
 </footer>
@@ -171,7 +178,10 @@ function ativo(it, m) {
   if (it.parcelas === 0) return !it.fim || m <= idx(it.fim);
   return m < i + it.parcelas;
 }
-const doMes = m => S.itens.filter(it => ativo(it, m));
+const ehVc = it => it.meio === 'vc';           // gasto pago com Vale Cultura: fica fora da fatura
+const cart = () => S.itens.filter(i => !ehVc(i)); // só o que passa no cartão
+const usaVc = () => !!S.cfg.vc;
+const doMes = m => cart().filter(it => ativo(it, m));
 const soma = l => l.reduce((t, it) => t + it.valor, 0);
 
 function carregar() {
@@ -191,6 +201,7 @@ function pagar(ids, v) {
 }
 function novo() { abrir('compra'); }
 function novaAss() { abrir('assin'); }
+function novoVc() { abrir('vc'); }
 
 function botoes(it) {
   return `<td class="n"><button class="ico" onclick="editar('${it.id}')">Editar</button>
@@ -202,8 +213,9 @@ function render() {
   const m = S.mes, ano = Math.floor(m / 12);
   $('mesTitulo').textContent = MESES[m % 12] + ' ' + ano;
   $('btnPes').textContent = 'Pessoas dividindo o cartão' + (S.cfg.pessoas.length ? ` (${S.cfg.pessoas.length})` : '');
+  $('c_vc').checked = usaVc();
   if (!S.ok) {
-    ['resumo', 'assin', 'anoTab'].forEach(i => $(i).innerHTML = '');
+    ['resumo', 'assin', 'vc', 'anoTab'].forEach(i => $(i).innerHTML = '');
     $('lista').innerHTML = '<div class="vazio">Carregando…</div>';
     return;
   }
@@ -239,14 +251,15 @@ function render() {
       '</tbody></table>';
   }
   renderAssin(m);
+  renderVc(m);
   renderAno(ano);
 }
 
 function renderAno(ano) {
   const base = ano * 12, cur = S.mes % 12, meses = [...Array(12).keys()];
   const algum = it => meses.some(k => ativo(it, base + k));
-  const compras = S.itens.filter(i => i.parcelas !== 0 && algum(i)).sort((a, b) => idx(a.inicio) - idx(b.inicio));
-  const subs = S.itens.filter(i => i.parcelas === 0 && algum(i)).sort((a, b) => a.desc.localeCompare(b.desc));
+  const compras = cart().filter(i => i.parcelas !== 0 && algum(i)).sort((a, b) => idx(a.inicio) - idx(b.inicio));
+  const subs = cart().filter(i => i.parcelas === 0 && algum(i)).sort((a, b) => a.desc.localeCompare(b.desc));
   const n2 = v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const cels = f => meses.map(k => { const v = f(base + k); return `<td class="n ${k === cur ? 'cur' : ''}">${v ? n2(v) : ''}</td>`; }).join('');
   const linha = (it, cls) => `<tr class="${cls || ''}"><td>${esc(it.desc)}</td>${cels(m => ativo(it, m) ? it.valor : 0)}</tr>`;
@@ -258,18 +271,27 @@ function renderAno(ano) {
     `<tr class="tot"><td>Fatura</td>${cels(m => soma(doMes(m)))}</tr></tbody></table>`;
 }
 
-function renderAssin(m) {
-  const todas = S.itens.filter(i => i.parcelas === 0).sort((a, b) => a.desc.localeCompare(b.desc));
-  const vis = todas.filter(i => ativo(i, m));
-  const tot = soma(todas.filter(i => ativo(i, m)));
-  $('assin').innerHTML = `<h2>Assinaturas</h2>
-    <div class="tt">${brl(tot)}<span class="mut" style="font-size:13px;font-weight:400"> neste mês</span></div>` +
+// Painel lateral de itens mensais (Assinaturas e Vale Cultura). ck = mostra a caixa de "pago".
+function painel(alvo, titulo, itens, m, vazio, botao, ck) {
+  const vis = itens.filter(i => ativo(i, m)).sort((a, b) => a.desc.localeCompare(b.desc));
+  $(alvo).innerHTML = `<h2>${titulo}</h2>
+    <div class="tt">${brl(soma(vis))}<span class="mut" style="font-size:13px;font-weight:400"> neste mês</span></div>` +
     (vis.length ? vis.map(it => {
-      const info = [usar() ? (it.pessoa || 'Eu') : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
-      return `<div class="si ${pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" style="margin-top:3px" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)"><div><div class="nm">${esc(it.desc)}</div><small>${info}</small></div></div>
+      const info = [ck && usar() ? (it.pessoa || 'Eu') : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
+      const caixa = ck ? `<input type="checkbox" style="margin-top:3px" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)">` : '';
+      return `<div class="si ${ck && pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${caixa}<div><div class="nm">${esc(it.desc)}</div><small>${info}</small></div></div>
         <div class="sv">${brl(it.valor)}<br><button class="ico" onclick="editar('${it.id}')">Editar</button><button class="ico" onclick="excluir('${it.id}')">Excluir</button></div></div>`;
-    }).join('') : '<div class="mut" style="padding:10px 0;border-top:1px solid var(--line)">Nenhuma assinatura neste mês.</div>') +
-    `<div class="acts"><button class="pri" onclick="novaAss()">Nova assinatura</button></div>`;
+    }).join('') : `<div class="mut" style="padding:10px 0;border-top:1px solid var(--line)">${vazio}</div>`) +
+    `<div class="acts">${botao}</div>`;
+}
+function renderAssin(m) {
+  painel('assin', 'Assinaturas', cart().filter(i => i.parcelas === 0), m, 'Nenhuma assinatura neste mês.',
+    '<button class="pri" onclick="novaAss()">Nova assinatura</button>', true);
+}
+function renderVc(m) {
+  $('vc').hidden = !usaVc();
+  if (usaVc()) painel('vc', 'Vale Cultura', S.itens.filter(ehVc), m, 'Nenhum gasto no Vale Cultura neste mês.',
+    '<button class="pri" onclick="novoVc()">Novo gasto</button>');
 }
 
 function tipoMudou() { $('boxParc').hidden = $('f_tipo').value !== 'n'; }
@@ -280,13 +302,14 @@ function preencherPessoas(sel) {
   if (sel) nomes.add(sel);
   $('f_pes').innerHTML = '<option value="">Eu</option>' + [...nomes].map(n => `<option>${esc(n)}</option>`).join('');
   $('f_pes').value = sel || '';
-  $('boxPes').hidden = !usar();
+  $('boxPes').hidden = !usar() || modo === 'vc';
 }
 
 function abrir(m, it) {
   modo = m;
-  const a = m === 'assin';
-  $('dlgTitulo').textContent = a ? (it ? 'Editar assinatura' : 'Nova assinatura') : (it ? 'Editar lançamento' : 'Novo lançamento');
+  const a = m === 'assin' || m === 'vc'; // ambos são mensais
+  $('dlgTitulo').textContent = m === 'vc' ? (it ? 'Editar gasto no Vale Cultura' : 'Novo gasto no Vale Cultura')
+    : m === 'assin' ? (it ? 'Editar assinatura' : 'Nova assinatura') : (it ? 'Editar lançamento' : 'Novo lançamento');
   $('lblValor').textContent = a ? 'Valor mensal (R$)' : 'Valor da parcela (R$)';
   $('lblIni').textContent = a ? 'Começa em' : 'Primeiro mês na fatura';
   $('boxTipo').hidden = a; $('boxFim').hidden = !a;
@@ -302,10 +325,10 @@ function abrir(m, it) {
 }
 function editar(id) {
   const it = S.itens.find(x => x.id === id);
-  abrir(it.parcelas === 0 ? 'assin' : 'compra', it);
+  abrir(ehVc(it) ? 'vc' : it.parcelas === 0 ? 'assin' : 'compra', it);
 }
 function salvar() {
-  const a = modo === 'assin', valor = parseFloat($('f_valor').value);
+  const a = modo === 'assin' || modo === 'vc', valor = parseFloat($('f_valor').value);
   if (!$('f_desc').value.trim() || !(valor >= 0) || !$('f_ini').value) { avisar('Faltam informações', 'Preencha descrição, valor e mês.'); return; }
   if (a && $('f_fim').value && $('f_fim').value < $('f_ini').value) { avisar('Data inválida', 'O último mês não pode ser antes do início.'); return; }
   const it = {
@@ -313,7 +336,8 @@ function salvar() {
     parcelas: a ? 0 : ($('f_tipo').value === 'n' ? Math.max(2, parseInt($('f_parc').value) || 2) : 1),
     fim: a ? $('f_fim').value : '',
     pagos: (S.itens.find(x => x.id === $('f_id').value) || { pagos: [] }).pagos,
-    pessoa: usar() ? $('f_pes').value : ''
+    pessoa: usar() && modo !== 'vc' ? $('f_pes').value : '',
+    meio: modo === 'vc' ? 'vc' : ''
   };
   $('dlg').close();
   if (!it.id) it.id = crypto.randomUUID ? crypto.randomUUID() : 'i' + Date.now() + Math.random().toString(36).slice(2);
@@ -351,7 +375,7 @@ function avisar(titulo, msg) {
 
 async function excluir(id) {
   const it = S.itens.find(x => x.id === id);
-  const oque = it.parcelas === 0 ? 'Excluir assinatura?' : 'Excluir lançamento?';
+  const oque = ehVc(it) ? 'Excluir gasto do Vale Cultura?' : it.parcelas === 0 ? 'Excluir assinatura?' : 'Excluir lançamento?';
   if (!await confirmar(oque, `<b>${esc(it.desc)}</b> sai de todos os meses. Não dá para desfazer.`, 'Excluir', true)) return;
   S.itens = S.itens.filter(x => x.id !== id); render();
   envia('excluirItem', id);
@@ -364,7 +388,15 @@ function renderPessoas() {
     : '<div class="vazio" style="padding:20px">Ninguém por aqui ainda. Adicione quem paga parte da fatura.</div>';
 }
 function abrirCfg() { renderPessoas(); $('dlgCfg').showModal(); $('c_nome').focus(); }
-function salvaPessoas() { renderPessoas(); render(); envia('salvarCfg', { pessoas: S.cfg.pessoas }); }
+function salvaPessoas() { renderPessoas(); render(); envia('salvarCfg', S.cfg); }
+async function togVc(liga) {
+  const q = S.itens.filter(ehVc).length;
+  if (!liga && q && !await confirmar('Desligar o Vale Cultura?',
+      `A seção some da tela, mas os ${q} gasto(s) registrado(s) continuam guardados e voltam se você ligar de novo.`, 'Desligar')) {
+    $('c_vc').checked = true; return;
+  }
+  S.cfg.vc = liga; render(); envia('salvarCfg', S.cfg);
+}
 function addPessoa() {
   const n = $('c_nome').value.trim();
   if (n && !S.cfg.pessoas.some(p => p.toLowerCase() === n.toLowerCase())) { S.cfg.pessoas.push(n); salvaPessoas(); }

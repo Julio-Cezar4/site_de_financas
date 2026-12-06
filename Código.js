@@ -1,5 +1,6 @@
 const ABA = 'Lançamentos';
-const CAB = ['ID', 'Descrição', 'Valor', 'Início', 'Parcelas', 'Pessoa', 'Fim', 'Pagos'];
+const CAB = ['ID', 'Descrição', 'Valor', 'Início', 'Parcelas', 'Pessoa', 'Fim', 'Pagos', 'Meio'];
+// Meio: vazio = cartão de crédito; 'vc' = Vale Cultura (fora da fatura).
 const USER = () => PropertiesService.getUserProperties(); // separado para cada pessoa
 
 function doGet() {
@@ -26,7 +27,7 @@ function aba_() {
     const [primeira] = ss.getSheets();
     s = ss.getSheets().length === 1 && primeira.getLastRow() === 0 ? primeira.setName(ABA) : ss.insertSheet(ABA);
   }
-  if (s.getRange(1, 8).getValue() !== 'Pagos') {
+  if (s.getRange(1, CAB.length).getValue() !== CAB[CAB.length - 1]) { // cabeçalho ausente ou de versão antiga
     s.getRange('D:D').setNumberFormat('@'); // mantém "2026-06" como texto
     s.getRange('G:H').setNumberFormat('@');
     s.getRange(1, 1, 1, CAB.length).setValues([CAB]).setFontWeight('bold');
@@ -42,10 +43,11 @@ function getDados() {
   const mes = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM') : String(v || '');
   const n = s.getLastRow() - 1;
   const itens = n > 0
-    ? s.getRange(2, 1, n, 8).getValues().filter(r => r[0]).map(r => ({
+    ? s.getRange(2, 1, n, CAB.length).getValues().filter(r => r[0]).map(r => ({
         id: r[0], desc: r[1], valor: Number(r[2]), inicio: mes(r[3]),
         parcelas: Number(r[4]), pessoa: r[5], fim: mes(r[6]),
-        pagos: r[7] instanceof Date ? [mes(r[7])] : String(r[7] || '').split(',').filter(Boolean)
+        pagos: r[7] instanceof Date ? [mes(r[7])] : String(r[7] || '').split(',').filter(Boolean),
+        meio: String(r[8] || '')
       }))
     : [];
   const cfg = JSON.parse(USER().getProperty('cfg') || '{"usar":false,"pessoas":[]}');
@@ -57,13 +59,13 @@ function salvarItem(it) {
   lock.waitLock(10000);
   try {
     const s = aba_();
-    const linha = [it.id || Utilities.getUuid(), it.desc, it.valor, it.inicio, it.parcelas, it.pessoa || '', it.fim || '', (it.pagos || []).join(',')];
+    const linha = [it.id || Utilities.getUuid(), it.desc, it.valor, it.inicio, it.parcelas, it.pessoa || '', it.fim || '', (it.pagos || []).join(','), it.meio || ''];
     const ids = s.getRange(2, 1, Math.max(s.getLastRow() - 1, 1), 1).getValues().flat();
     const i = it.id ? ids.indexOf(it.id) : -1;
     const row = i >= 0 ? i + 2 : s.getLastRow() + 1;
     s.getRange(row, 4).setNumberFormat('@'); // força texto: evita virar data
     s.getRange(row, 7, 1, 2).setNumberFormat('@');
-    s.getRange(row, 1, 1, 8).setValues([linha]);
+    s.getRange(row, 1, 1, CAB.length).setValues([linha]);
   } finally {
     lock.releaseLock();
   }
