@@ -1,6 +1,7 @@
 const ABA = 'Lançamentos';
-const CAB = ['ID', 'Descrição', 'Valor', 'Início', 'Parcelas', 'Pessoa', 'Fim', 'Pagos', 'Meio'];
+const CAB = ['ID', 'Descrição', 'Valor', 'Início', 'Parcelas', 'Pessoa', 'Fim', 'Pagos', 'Meio', 'Banco'];
 // Meio: vazio = cartão de crédito; 'vc' = Vale Cultura (fora da fatura).
+// Banco: nome do banco/cartão da compra (cadastrado em cfg.bancos).
 const USER = () => PropertiesService.getUserProperties(); // separado para cada pessoa
 
 function doGet() {
@@ -47,10 +48,12 @@ function getDados() {
         id: r[0], desc: r[1], valor: Number(r[2]), inicio: mes(r[3]),
         parcelas: Number(r[4]), pessoa: r[5], fim: mes(r[6]),
         pagos: r[7] instanceof Date ? [mes(r[7])] : String(r[7] || '').split(',').filter(Boolean),
-        meio: String(r[8] || '')
+        meio: String(r[8] || ''), banco: String(r[9] || '')
       }))
     : [];
   const cfg = JSON.parse(USER().getProperty('cfg') || '{"usar":false,"pessoas":[]}');
+  // A imagem de cada banco fica numa propriedade própria (cada uma tem limite de 9 KB).
+  (cfg.bancos || []).forEach(b => { const img = USER().getProperty('img_' + b.nome); if (img) b.img = img; });
   return { itens, cfg, url: s.getParent().getUrl() };
 }
 
@@ -59,7 +62,7 @@ function salvarItem(it) {
   lock.waitLock(10000);
   try {
     const s = aba_();
-    const linha = [it.id || Utilities.getUuid(), it.desc, it.valor, it.inicio, it.parcelas, it.pessoa || '', it.fim || '', (it.pagos || []).join(','), it.meio || ''];
+    const linha = [it.id || Utilities.getUuid(), it.desc, it.valor, it.inicio, it.parcelas, it.pessoa || '', it.fim || '', (it.pagos || []).join(','), it.meio || '', it.banco || ''];
     const ids = s.getRange(2, 1, Math.max(s.getLastRow() - 1, 1), 1).getValues().flat();
     const i = it.id ? ids.indexOf(it.id) : -1;
     const row = i >= 0 ? i + 2 : s.getLastRow() + 1;
@@ -95,5 +98,14 @@ function excluirItem(id) {
 }
 
 function salvarCfg(cfg) {
-  USER().setProperty('cfg', JSON.stringify(cfg));
+  const p = USER(), bancos = cfg.bancos || [];
+  bancos.forEach(b => {
+    if (b.img) p.setProperty('img_' + b.nome, b.img); else p.deleteProperty('img_' + b.nome);
+  });
+  // apaga imagens de bancos que foram removidos
+  Object.keys(p.getProperties())
+    .filter(k => k.indexOf('img_') === 0 && !bancos.some(b => 'img_' + b.nome === k))
+    .forEach(k => p.deleteProperty(k));
+  const limpo = Object.assign({}, cfg, { bancos: bancos.map(b => ({ nome: b.nome, cor: b.cor })) });
+  p.setProperty('cfg', JSON.stringify(limpo));
 }

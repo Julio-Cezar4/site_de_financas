@@ -54,6 +54,19 @@ button.perigo:hover{background:#fca5a5;border-color:#fca5a5}
 .add{display:flex;gap:8px;margin-bottom:14px}.add input{margin:0}
 .pp{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
 .pp b{flex:1;font-weight:500}
+/* Ícone do banco: imagem recortada ou, sem imagem, iniciais na cor do banco */
+.bk{display:inline-grid;place-items:center;border-radius:28%;font-weight:750;letter-spacing:-.03em;object-fit:cover;vertical-align:middle;flex:none;line-height:1;user-select:none}
+th.bkc,td.bkc{width:44px;padding-left:4px;padding-right:0;text-align:center}
+.nm .bk{margin:-2px 6px 0 0}
+#dlgBan{width:min(470px,94vw)}
+#dlgBan .pp{gap:8px}
+#dlgBan .pp b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dlgBan .pp .ico{white-space:nowrap;padding:4px 8px}
+#dlgBan input[type=color]{width:46px;flex:none;padding:3px;height:auto;cursor:pointer}
+.crop{display:flex;flex-direction:column;align-items:center;gap:10px}
+.crop canvas{width:200px;height:200px;border-radius:28%;cursor:grab;touch-action:none;border:1px solid var(--line)}
+.crop canvas:active{cursor:grabbing}
+.crop label{width:200px;margin:0}
 .av{width:34px;height:34px;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-weight:650}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;vertical-align:middle;border:1.5px solid var(--mut);border-radius:4px;background:transparent;cursor:pointer;position:relative}
 input[type=checkbox]:hover{border-color:#22c55e}
@@ -113,6 +126,7 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
     <!-- rodapé fica na coluna principal, logo abaixo da tabela do ano, para não sobrar espaço vazio -->
     <footer>
       <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
+      <button id="btnBan" onclick="abrirBancos()">Bancos e cartões</button>
       <label class="tog"><input type="checkbox" id="c_vc" onchange="togVc(this.checked)">Uso Vale Cultura</label>
       <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
       <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
@@ -141,6 +155,9 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
   <label id="boxPes" hidden>Quem paga
     <select id="f_pes"></select>
   </label>
+  <label id="boxBan" hidden>Banco / cartão
+    <select id="f_ban"></select>
+  </label>
   <div class="acts">
     <button onclick="dlg.close()">Cancelar</button>
     <button class="pri" onclick="salvar()">Salvar</button>
@@ -156,6 +173,28 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
   </div>
   <div id="c_lista"></div>
   <div class="acts"><button onclick="dlgCfg.close()">Concluir</button></div>
+</dialog>
+
+<dialog id="dlgBan">
+  <h2>Bancos e cartões</h2>
+  <div id="b_main">
+    <p class="mut" style="font-size:13px;margin:0 0 14px">Cadastre os bancos dos seus cartões. Em cada lançamento você escolhe o banco, e a lista mostra o ícone dele. Sem imagem, o ícone usa a cor e as iniciais.</p>
+    <div class="add">
+      <input id="b_nome" placeholder="Nome do banco" aria-label="Nome do banco" list="b_sug" oninput="sugCor()" onkeydown="if(event.key==='Enter')addBanco()">
+      <input id="b_cor" type="color" value="#5eead4" aria-label="Cor do banco" title="Cor do banco">
+      <button class="pri" onclick="addBanco()">Adicionar</button>
+    </div>
+    <datalist id="b_sug"></datalist>
+    <div id="b_lista"></div>
+    <div class="acts"><button onclick="dlgBan.close()">Concluir</button></div>
+  </div>
+  <div id="b_crop" class="crop" hidden>
+    <p class="mut" style="font-size:13px;margin:0;text-align:center">Arraste para posicionar e use o zoom para deixar só o símbolo do banco.</p>
+    <canvas id="b_cv" width="400" height="400" aria-label="Recorte da imagem"></canvas>
+    <label>Zoom<input id="b_zoom" type="range" min="1" max="5" step="0.01" value="1" oninput="crop.z=+this.value;cropDesenha()"></label>
+    <div class="acts" style="width:100%"><button onclick="cropFecha()">Cancelar</button><button class="pri" onclick="cropUsa()">Usar imagem</button></div>
+  </div>
+  <input type="file" id="b_arq" accept="image/*" hidden onchange="cropAbre(this.files[0])">
 </dialog>
 
 <dialog id="dlgOk" aria-labelledby="okTit" aria-describedby="okMsg">
@@ -175,7 +214,7 @@ const idx = s => { const [a, m] = s.split('-').map(Number); return a * 12 + m - 
 const mesFmt = s => MESES[idx(s) % 12].slice(0, 3) + '/' + s.slice(0, 4);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje = new Date(), HOJE = hoje.getFullYear() * 12 + hoje.getMonth();
-let S = { itens: [], cfg: { usar: false, pessoas: [] }, mes: HOJE + 1, aba: 'fat' };
+let S = { itens: [], cfg: { usar: false, pessoas: [], bancos: [] }, mes: HOJE + 1, aba: 'fat' };
 let modo = 'compra';
 const pg = (it, m) => it.pagos.includes(mesStr(m));
 const usar = () => S.cfg.pessoas.length > 0 || S.itens.some(i => i.pessoa);
@@ -193,7 +232,10 @@ const doMes = m => cart().filter(it => ativo(it, m));
 const soma = l => l.reduce((t, it) => t + it.valor, 0);
 
 function carregar() {
-  google.script.run.withSuccessHandler(d => { S.itens = d.itens; S.cfg = d.cfg; S.ok = true; $('lnk').href = d.url; render(); })
+  google.script.run.withSuccessHandler(d => {
+      S.itens = d.itens; S.cfg = d.cfg; S.cfg.pessoas = S.cfg.pessoas || []; S.cfg.bancos = S.cfg.bancos || [];
+      S.ok = true; $('lnk').href = d.url; render();
+    })
     .withFailureHandler(e => avisar('Erro ao carregar', e.message)).getDados();
 }
 function mover(d) { S.mes += d; render(); }
@@ -221,6 +263,7 @@ function render() {
   const m = S.mes, ano = Math.floor(m / 12);
   $('mesTitulo').textContent = MESES[m % 12] + ' ' + ano;
   $('btnPes').textContent = 'Pessoas dividindo o cartão' + (S.cfg.pessoas.length ? ` (${S.cfg.pessoas.length})` : '');
+  $('btnBan').textContent = 'Bancos e cartões' + (S.cfg.bancos.length ? ` (${S.cfg.bancos.length})` : '');
   $('c_vc').checked = usaVc();
   if (!S.ok) {
     ['resumo', 'assin', 'vc', 'anoTab'].forEach(i => $(i).innerHTML = '');
@@ -250,12 +293,13 @@ function render() {
   if (!lista.length) {
     $('lista').innerHTML = '<div class="vazio">Nenhum lançamento neste mês. Use “Novo lançamento” para começar.</div>';
   } else {
-    $('lista').innerHTML = `<table><thead><tr><th class="ck" title="Pago"></th><th>Descrição</th><th class="hm">Parcela</th>${usar() ? '<th>Quem paga</th>' : ''}<th class="n">Valor</th><th></th></tr></thead><tbody>` +
+    const ban = usarBan(), celBan = it => ban ? `<td class="bkc">${it && it.banco ? icone(it.banco, 26) : ''}</td>` : '';
+    $('lista').innerHTML = `<table><thead><tr><th class="ck" title="Pago"></th>${ban ? '<th class="bkc">Banco</th>' : ''}<th>Descrição</th><th class="hm">Parcela</th>${usar() ? '<th>Quem paga</th>' : ''}<th class="n">Valor</th><th></th></tr></thead><tbody>` +
       compras.map(it => {
         const p = it.parcelas === 1 ? 'à vista' : `${m - idx(it.inicio) + 1}/${it.parcelas}`;
-        return `<tr class="${pg(it, m) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)"></td><td><span class="nm">${esc(it.desc)}</span></td><td class="mut hm">${p}</td>${quem(it)}<td class="n">${brl(it.valor)}</td>${botoes(it)}</tr>`;
+        return `<tr class="${pg(it, m) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)"></td>${celBan(it)}<td><span class="nm">${esc(it.desc)}</span></td><td class="mut hm">${p}</td>${quem(it)}<td class="n">${brl(it.valor)}</td>${botoes(it)}</tr>`;
       }).join('') +
-      (subs.length ? `<tr class="${subs.every(i => pg(i, m)) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar todas as assinaturas como pagas" ${subs.every(i => pg(i, m)) ? 'checked' : ''} onchange="pagar([${subs.map(i => `'${i.id}'`).join(',')}], this.checked)"></td><td><span class="nm">Assinaturas</span></td><td class="mut hm">mensal</td>${usar() ? '<td class="mut">—</td>' : ''}<td class="n">${brl(soma(subs))}</td><td></td></tr>` : '') +
+      (subs.length ? `<tr class="${subs.every(i => pg(i, m)) ? 'pago' : ''}"><td class="ck"><input type="checkbox" aria-label="Marcar todas as assinaturas como pagas" ${subs.every(i => pg(i, m)) ? 'checked' : ''} onchange="pagar([${subs.map(i => `'${i.id}'`).join(',')}], this.checked)"></td>${celBan()}<td><span class="nm">Assinaturas</span></td><td class="mut hm">mensal</td>${usar() ? '<td class="mut">—</td>' : ''}<td class="n">${brl(soma(subs))}</td><td></td></tr>` : '') +
       '</tbody></table>';
   }
   renderAssin(m);
@@ -287,7 +331,7 @@ function painel(alvo, titulo, itens, m, vazio, botao, ck) {
     (vis.length ? vis.map(it => {
       const info = [ck && it.pessoa ? it.pessoa : '', 'desde ' + mesFmt(it.inicio), it.fim ? 'até ' + mesFmt(it.fim) : ''].filter(Boolean).join(', ');
       const caixa = ck ? `<input type="checkbox" style="margin-top:3px" aria-label="Marcar como paga" ${pg(it, m) ? 'checked' : ''} onchange="pagar(['${it.id}'], this.checked)">` : '';
-      return `<div class="si ${ck && pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${caixa}<div><div class="nm">${esc(it.desc)}</div><small>${info}</small></div></div>
+      return `<div class="si ${ck && pg(it, m) ? 'pago' : ''}"><div style="display:flex;gap:10px;align-items:flex-start">${caixa}<div><div class="nm">${it.banco ? icone(it.banco, 18) : ''}${esc(it.desc)}</div><small>${info}</small></div></div>
         <div class="sv">${brl(it.valor)}<br><button class="ico" onclick="editar('${it.id}')">Editar</button><button class="ico" onclick="excluir('${it.id}')">Excluir</button></div></div>`;
     }).join('') : `<div class="mut" style="padding:10px 0;border-top:1px solid var(--line)">${vazio}</div>`) +
     `<div class="acts">${botao}</div>`;
@@ -329,7 +373,7 @@ function abrir(m, it) {
   $('f_fim').value = it ? it.fim : '';
   $('f_tipo').value = it && it.parcelas > 1 ? 'n' : '1';
   $('f_parc').value = it && it.parcelas > 1 ? it.parcelas : 2;
-  preencherPessoas(it ? it.pessoa : ''); tipoMudou();
+  preencherPessoas(it ? it.pessoa : ''); preencherBancos(it ? it.banco : ''); tipoMudou();
   $('dlg').showModal(); $('f_desc').focus();
 }
 function editar(id) {
@@ -346,7 +390,8 @@ function salvar() {
     fim: a ? $('f_fim').value : '',
     pagos: (S.itens.find(x => x.id === $('f_id').value) || { pagos: [] }).pagos,
     pessoa: usar() && modo !== 'vc' ? $('f_pes').value : '',
-    meio: modo === 'vc' ? 'vc' : ''
+    meio: modo === 'vc' ? 'vc' : '',
+    banco: modo === 'vc' ? '' : $('f_ban').value
   };
   $('dlg').close();
   if (!it.id) it.id = crypto.randomUUID ? crypto.randomUUID() : 'i' + Date.now() + Math.random().toString(36).slice(2);
@@ -416,7 +461,106 @@ async function rmPessoa(i) {
   if (q && !await confirmar(`Remover ${n}?`, `<b>${esc(n)}</b> tem ${q} lançamento(s) registrado(s). Eles continuam com esse nome.`, 'Remover', true)) return;
   S.cfg.pessoas.splice(i, 1); salvaPessoas();
 }
-const dlg = $('dlg'), dlgCfg = $('dlgCfg'), dlgOk = $('dlgOk');
+
+// ---------- Bancos e cartões ----------
+const CORES_BANCOS = { 'Banco do Brasil': '#fcfc30', 'Bradesco': '#cc092f', 'Itaú': '#ec7000', 'Nubank': '#820ad1',
+  'Inter': '#ff7a00', 'Santander': '#ec0000', 'Caixa': '#005ca9', 'C6 Bank': '#242424', 'PicPay': '#21c25e',
+  'Mercado Pago': '#00b1ea', 'BTG Pactual': '#0d2240', 'Sicredi': '#3fa110', 'Sicoob': '#003641', 'Neon': '#00a5e0', 'XP': '#111111' };
+const usarBan = () => S.cfg.bancos.length > 0 || cart().some(i => i.banco);
+const acharBanco = nome => S.cfg.bancos.find(b => b.nome === nome);
+const corOk = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#3a4254';
+function sigla(nome) {
+  const p = nome.replace(/\b(do|da|de|dos|das|e)\b/gi, ' ').trim().split(/\s+/).filter(Boolean);
+  return (p.length > 1 ? p[0][0] + p[1][0] : (p[0] || '?').slice(0, 2)).toUpperCase();
+}
+function corTexto(hex) { // texto escuro em fundo claro (ex.: amarelo do BB), claro nos demais
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#10131a' : '#ffffff';
+}
+function icone(nome, px) {
+  const b = acharBanco(nome) || { nome }, cor = corOk(b.cor), t = esc(b.nome), tam = `width:${px}px;height:${px}px`;
+  if (b.img && /^data:image\//.test(b.img)) return `<img class="bk" src="${b.img}" alt="${t}" title="${t}" style="${tam}">`;
+  return `<span class="bk" role="img" aria-label="${t}" title="${t}" style="${tam};background:${cor};color:${corTexto(cor)};font-size:${Math.round(px * .4)}px">${esc(sigla(b.nome))}</span>`;
+}
+function preencherBancos(sel) {
+  const nomes = new Set(S.cfg.bancos.map(b => b.nome));
+  if (sel) nomes.add(sel);
+  $('f_ban').innerHTML = '<option value="">— não informar —</option>' + [...nomes].map(n => `<option>${esc(n)}</option>`).join('');
+  $('f_ban').value = sel || '';
+  $('boxBan').hidden = !usarBan() || modo === 'vc';
+}
+
+function renderBancos() {
+  const l = S.cfg.bancos;
+  $('b_lista').innerHTML = l.length ? l.map((b, i) =>
+    `<div class="pp">${icone(b.nome, 34)}<b>${esc(b.nome)}</b>
+      <button class="ico" onclick="escolherImg(${i})" title="${b.img ? 'Trocar a imagem' : 'Usar uma imagem como ícone'}">Imagem</button>
+      ${b.img ? `<button class="ico" onclick="tirarImg(${i})" title="Voltar ao ícone com as iniciais">Tirar</button>` : ''}
+      <button class="ico" onclick="rmBanco(${i})">Remover</button></div>`).join('')
+    : '<div class="vazio" style="padding:20px">Nenhum banco ainda. Adicione o banco de cada cartão que você usa.</div>';
+  $('b_sug').innerHTML = Object.keys(CORES_BANCOS).filter(n => !acharBanco(n)).map(n => `<option value="${esc(n)}">`).join('');
+}
+function abrirBancos() { cropFecha(); renderBancos(); $('dlgBan').showModal(); $('b_nome').focus(); }
+function salvaBancos() { renderBancos(); render(); envia('salvarCfg', S.cfg); }
+function sugCor() {
+  const n = $('b_nome').value.trim().toLowerCase(), k = Object.keys(CORES_BANCOS).find(x => x.toLowerCase() === n);
+  if (k) $('b_cor').value = CORES_BANCOS[k];
+}
+function addBanco() {
+  const n = $('b_nome').value.trim();
+  if (n && !S.cfg.bancos.some(b => b.nome.toLowerCase() === n.toLowerCase())) {
+    S.cfg.bancos.push({ nome: n, cor: $('b_cor').value }); salvaBancos();
+  }
+  $('b_nome').value = ''; $('b_nome').focus();
+}
+async function rmBanco(i) {
+  const n = S.cfg.bancos[i].nome, q = S.itens.filter(x => x.banco === n).length;
+  if (q && !await confirmar(`Remover ${n}?`, `<b>${esc(n)}</b> está em ${q} lançamento(s). Eles continuam com esse nome, mas com um ícone cinza.`, 'Remover', true)) return;
+  S.cfg.bancos.splice(i, 1); salvaBancos();
+}
+function tirarImg(i) { delete S.cfg.bancos[i].img; salvaBancos(); }
+function escolherImg(i) { crop.i = i; $('b_arq').value = ''; $('b_arq').click(); }
+
+// Recorte da imagem: arrastar posiciona, zoom aproxima. Sai um ícone quadrado de 64 px.
+const crop = { i: -1, img: null, z: 1, cx: 0, cy: 0 };
+function cropDesenhaEm(ctx, n) {
+  const { img, z } = crop, lado = Math.min(img.width, img.height) / z;
+  ctx.fillStyle = corOk(S.cfg.bancos[crop.i].cor); ctx.fillRect(0, 0, n, n);
+  ctx.drawImage(img, crop.cx - lado / 2, crop.cy - lado / 2, lado, lado, 0, 0, n, n);
+}
+function cropDesenha() { const c = $('b_cv'); cropDesenhaEm(c.getContext('2d'), c.width); }
+function cropAbre(f) {
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    Object.assign(crop, { img, z: 1, cx: img.width / 2, cy: img.height / 2 });
+    $('b_zoom').value = 1; $('b_main').hidden = true; $('b_crop').hidden = false; cropDesenha();
+  };
+  img.onerror = () => avisar('Imagem inválida', 'Não foi possível abrir esse arquivo como imagem.');
+  const r = new FileReader(); r.onload = () => img.src = r.result; r.readAsDataURL(f);
+}
+function cropFecha() { crop.img = null; $('b_crop').hidden = true; $('b_main').hidden = false; }
+function cropUsa() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  cropDesenhaEm(c.getContext('2d'), 64);
+  S.cfg.bancos[crop.i].img = c.toDataURL('image/jpeg', 0.9);
+  cropFecha(); salvaBancos();
+}
+(() => {
+  const cv = $('b_cv'); let ult = null;
+  cv.addEventListener('pointerdown', e => { ult = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!ult || !crop.img) return;
+    const k = Math.min(crop.img.width, crop.img.height) / crop.z / cv.clientWidth; // px da tela → px da imagem
+    crop.cx -= (e.clientX - ult[0]) * k; crop.cy -= (e.clientY - ult[1]) * k; ult = [e.clientX, e.clientY]; cropDesenha();
+  });
+  cv.addEventListener('pointerup', () => ult = null);
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); crop.z = Math.min(5, Math.max(1, crop.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    $('b_zoom').value = crop.z; cropDesenha();
+  }, { passive: false });
+})();
+const dlg = $('dlg'), dlgCfg = $('dlgCfg'), dlgOk = $('dlgOk'), dlgBan = $('dlgBan');
 render(); carregar();
 </script>
 </body>
