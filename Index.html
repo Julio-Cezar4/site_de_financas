@@ -58,15 +58,6 @@ button.perigo:hover{background:#fca5a5;border-color:#fca5a5}
 .bk{display:inline-grid;place-items:center;border-radius:28%;font-weight:750;letter-spacing:-.03em;object-fit:cover;vertical-align:middle;flex:none;line-height:1;user-select:none}
 th.bkc,td.bkc{width:44px;padding-left:4px;padding-right:0;text-align:center}
 .nm .bk{margin:-2px 6px 0 0}
-#dlgBan{width:min(470px,94vw)}
-#dlgBan .pp{gap:8px}
-#dlgBan .pp b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dlgBan .pp .ico{white-space:nowrap;padding:4px 8px}
-#dlgBan input[type=color]{width:46px;flex:none;padding:3px;height:auto;cursor:pointer}
-.crop{display:flex;flex-direction:column;align-items:center;gap:10px}
-.crop canvas{width:200px;height:200px;border-radius:28%;cursor:grab;touch-action:none;border:1px solid var(--line)}
-.crop canvas:active{cursor:grabbing}
-.crop label{width:200px;margin:0}
 .av{width:34px;height:34px;border-radius:50%;background:var(--ac2);color:var(--ac);display:grid;place-items:center;font-weight:650}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:18px;height:18px;vertical-align:middle;border:1.5px solid var(--mut);border-radius:4px;background:transparent;cursor:pointer;position:relative}
 input[type=checkbox]:hover{border-color:#22c55e}
@@ -126,7 +117,6 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
     <!-- rodapé fica na coluna principal, logo abaixo da tabela do ano, para não sobrar espaço vazio -->
     <footer>
       <button id="btnPes" onclick="abrirCfg()">Pessoas dividindo o cartão</button>
-      <button id="btnBan" onclick="abrirBancos()">Bancos e cartões</button>
       <label class="tog"><input type="checkbox" id="c_vc" onchange="togVc(this.checked)">Uso Vale Cultura</label>
       <span id="st" class="mut" style="align-self:center;font-size:13px"></span>
       <a id="lnk" href="#" target="_blank" style="align-self:center;color:var(--mut);font-size:13px">Abrir minha planilha</a>
@@ -175,28 +165,6 @@ input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
   <div class="acts"><button onclick="dlgCfg.close()">Concluir</button></div>
 </dialog>
 
-<dialog id="dlgBan">
-  <h2>Bancos e cartões</h2>
-  <div id="b_main">
-    <p class="mut" style="font-size:13px;margin:0 0 14px">Cadastre os bancos dos seus cartões. Em cada lançamento você escolhe o banco, e a lista mostra o ícone dele. Sem imagem, o ícone usa a cor e as iniciais.</p>
-    <div class="add">
-      <input id="b_nome" placeholder="Nome do banco" aria-label="Nome do banco" list="b_sug" oninput="sugCor()" onkeydown="if(event.key==='Enter')addBanco()">
-      <input id="b_cor" type="color" value="#5eead4" aria-label="Cor do banco" title="Cor do banco">
-      <button class="pri" onclick="addBanco()">Adicionar</button>
-    </div>
-    <datalist id="b_sug"></datalist>
-    <div id="b_lista"></div>
-    <div class="acts"><button onclick="dlgBan.close()">Concluir</button></div>
-  </div>
-  <div id="b_crop" class="crop" hidden>
-    <p class="mut" style="font-size:13px;margin:0;text-align:center">Arraste para posicionar e use o zoom para deixar só o símbolo do banco.</p>
-    <canvas id="b_cv" width="400" height="400" aria-label="Recorte da imagem"></canvas>
-    <label>Zoom<input id="b_zoom" type="range" min="1" max="5" step="0.01" value="1" oninput="crop.z=+this.value;cropDesenha()"></label>
-    <div class="acts" style="width:100%"><button onclick="cropFecha()">Cancelar</button><button class="pri" onclick="cropUsa()">Usar imagem</button></div>
-  </div>
-  <input type="file" id="b_arq" accept="image/*" hidden onchange="cropAbre(this.files[0])">
-</dialog>
-
 <dialog id="dlgOk" aria-labelledby="okTit" aria-describedby="okMsg">
   <h2 id="okTit"></h2>
   <p id="okMsg" class="mut"></p>
@@ -214,7 +182,7 @@ const idx = s => { const [a, m] = s.split('-').map(Number); return a * 12 + m - 
 const mesFmt = s => MESES[idx(s) % 12].slice(0, 3) + '/' + s.slice(0, 4);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje = new Date(), HOJE = hoje.getFullYear() * 12 + hoje.getMonth();
-let S = { itens: [], cfg: { usar: false, pessoas: [], bancos: [] }, mes: HOJE + 1, aba: 'fat' };
+let S = { itens: [], cfg: { usar: false, pessoas: [] }, mes: HOJE + 1, aba: 'fat' };
 let modo = 'compra';
 const pg = (it, m) => it.pagos.includes(mesStr(m));
 const usar = () => S.cfg.pessoas.length > 0 || S.itens.some(i => i.pessoa);
@@ -233,7 +201,7 @@ const soma = l => l.reduce((t, it) => t + it.valor, 0);
 
 function carregar() {
   google.script.run.withSuccessHandler(d => {
-      S.itens = d.itens; S.cfg = d.cfg; S.cfg.pessoas = S.cfg.pessoas || []; S.cfg.bancos = S.cfg.bancos || [];
+      S.itens = d.itens; S.cfg = d.cfg; S.cfg.pessoas = S.cfg.pessoas || [];
       S.ok = true; $('lnk').href = d.url; render();
     })
     .withFailureHandler(e => avisar('Erro ao carregar', e.message)).getDados();
@@ -263,7 +231,6 @@ function render() {
   const m = S.mes, ano = Math.floor(m / 12);
   $('mesTitulo').textContent = MESES[m % 12] + ' ' + ano;
   $('btnPes').textContent = 'Pessoas dividindo o cartão' + (S.cfg.pessoas.length ? ` (${S.cfg.pessoas.length})` : '');
-  $('btnBan').textContent = 'Bancos e cartões' + (S.cfg.bancos.length ? ` (${S.cfg.bancos.length})` : '');
   $('c_vc').checked = usaVc();
   if (!S.ok) {
     ['resumo', 'assin', 'vc', 'anoTab'].forEach(i => $(i).innerHTML = '');
@@ -462,105 +429,40 @@ async function rmPessoa(i) {
   S.cfg.pessoas.splice(i, 1); salvaPessoas();
 }
 
-// ---------- Bancos e cartões ----------
-const CORES_BANCOS = { 'Banco do Brasil': '#fcfc30', 'Bradesco': '#cc092f', 'Itaú': '#ec7000', 'Nubank': '#820ad1',
-  'Inter': '#ff7a00', 'Santander': '#ec0000', 'Caixa': '#005ca9', 'C6 Bank': '#242424', 'PicPay': '#21c25e',
-  'Mercado Pago': '#00b1ea', 'BTG Pactual': '#0d2240', 'Sicredi': '#3fa110', 'Sicoob': '#003641', 'Neon': '#00a5e0', 'XP': '#111111' };
-const usarBan = () => S.cfg.bancos.length > 0 || cart().some(i => i.banco);
-const acharBanco = nome => S.cfg.bancos.find(b => b.nome === nome);
-const corOk = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#3a4254';
+// ---------- Bancos ----------
+// Lista fixa: para incluir outro banco, acrescente aqui (ícone quadrado de 96 px em data URL).
+const BANCOS = [
+  { nome: 'Banco do Brasil', cor: '#fcfc30',
+    img: 'data:image/webp;base64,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' },
+  { nome: 'Bradesco', cor: '#cc092f',
+    img: 'data:image/webp;base64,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' },
+  { nome: 'Nubank', cor: '#820ad1',
+    img: 'data:image/webp;base64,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' },
+  { nome: 'Santander', cor: '#ec0000',
+    img: 'data:image/webp;base64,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' },
+  { nome: 'Sicredi', cor: '#3fa110',
+    img: 'data:image/webp;base64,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' }
+];
+const usarBan = () => cart().some(i => i.banco); // a coluna só aparece quando algum lançamento tem banco
+const acharBanco = nome => BANCOS.find(b => b.nome === nome);
 function sigla(nome) {
   const p = nome.replace(/\b(do|da|de|dos|das|e)\b/gi, ' ').trim().split(/\s+/).filter(Boolean);
   return (p.length > 1 ? p[0][0] + p[1][0] : (p[0] || '?').slice(0, 2)).toUpperCase();
 }
-function corTexto(hex) { // texto escuro em fundo claro (ex.: amarelo do BB), claro nos demais
-  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#10131a' : '#ffffff';
-}
 function icone(nome, px) {
-  const b = acharBanco(nome) || { nome }, cor = corOk(b.cor), t = esc(b.nome), tam = `width:${px}px;height:${px}px`;
-  if (b.img && /^data:image\//.test(b.img)) return `<img class="bk" src="${b.img}" alt="${t}" title="${t}" style="${tam}">`;
-  return `<span class="bk" role="img" aria-label="${t}" title="${t}" style="${tam};background:${cor};color:${corTexto(cor)};font-size:${Math.round(px * .4)}px">${esc(sigla(b.nome))}</span>`;
+  const b = acharBanco(nome), t = esc(nome), tam = `width:${px}px;height:${px}px`;
+  if (b) return `<img class="bk" src="${b.img}" alt="${t}" title="${t}" style="${tam}">`;
+  // banco que não está mais na lista: iniciais em cinza
+  return `<span class="bk" role="img" aria-label="${t}" title="${t}" style="${tam};background:#3a4254;color:#fff;font-size:${Math.round(px * .4)}px">${esc(sigla(nome))}</span>`;
 }
 function preencherBancos(sel) {
-  const nomes = new Set(S.cfg.bancos.map(b => b.nome));
-  if (sel) nomes.add(sel);
-  $('f_ban').innerHTML = '<option value="">— não informar —</option>' + [...nomes].map(n => `<option>${esc(n)}</option>`).join('');
+  const nomes = BANCOS.map(b => b.nome);
+  if (sel && !nomes.includes(sel)) nomes.push(sel);
+  $('f_ban').innerHTML = '<option value="">— não informar —</option>' + nomes.map(n => `<option>${esc(n)}</option>`).join('');
   $('f_ban').value = sel || '';
-  $('boxBan').hidden = !usarBan() || modo === 'vc';
+  $('boxBan').hidden = modo === 'vc';
 }
-
-function renderBancos() {
-  const l = S.cfg.bancos;
-  $('b_lista').innerHTML = l.length ? l.map((b, i) =>
-    `<div class="pp">${icone(b.nome, 34)}<b>${esc(b.nome)}</b>
-      <button class="ico" onclick="escolherImg(${i})" title="${b.img ? 'Trocar a imagem' : 'Usar uma imagem como ícone'}">Imagem</button>
-      ${b.img ? `<button class="ico" onclick="tirarImg(${i})" title="Voltar ao ícone com as iniciais">Tirar</button>` : ''}
-      <button class="ico" onclick="rmBanco(${i})">Remover</button></div>`).join('')
-    : '<div class="vazio" style="padding:20px">Nenhum banco ainda. Adicione o banco de cada cartão que você usa.</div>';
-  $('b_sug').innerHTML = Object.keys(CORES_BANCOS).filter(n => !acharBanco(n)).map(n => `<option value="${esc(n)}">`).join('');
-}
-function abrirBancos() { cropFecha(); renderBancos(); $('dlgBan').showModal(); $('b_nome').focus(); }
-function salvaBancos() { renderBancos(); render(); envia('salvarCfg', S.cfg); }
-function sugCor() {
-  const n = $('b_nome').value.trim().toLowerCase(), k = Object.keys(CORES_BANCOS).find(x => x.toLowerCase() === n);
-  if (k) $('b_cor').value = CORES_BANCOS[k];
-}
-function addBanco() {
-  const n = $('b_nome').value.trim();
-  if (n && !S.cfg.bancos.some(b => b.nome.toLowerCase() === n.toLowerCase())) {
-    S.cfg.bancos.push({ nome: n, cor: $('b_cor').value }); salvaBancos();
-  }
-  $('b_nome').value = ''; $('b_nome').focus();
-}
-async function rmBanco(i) {
-  const n = S.cfg.bancos[i].nome, q = S.itens.filter(x => x.banco === n).length;
-  if (q && !await confirmar(`Remover ${n}?`, `<b>${esc(n)}</b> está em ${q} lançamento(s). Eles continuam com esse nome, mas com um ícone cinza.`, 'Remover', true)) return;
-  S.cfg.bancos.splice(i, 1); salvaBancos();
-}
-function tirarImg(i) { delete S.cfg.bancos[i].img; salvaBancos(); }
-function escolherImg(i) { crop.i = i; $('b_arq').value = ''; $('b_arq').click(); }
-
-// Recorte da imagem: arrastar posiciona, zoom aproxima. Sai um ícone quadrado de 64 px.
-const crop = { i: -1, img: null, z: 1, cx: 0, cy: 0 };
-function cropDesenhaEm(ctx, n) {
-  const { img, z } = crop, lado = Math.min(img.width, img.height) / z;
-  ctx.fillStyle = corOk(S.cfg.bancos[crop.i].cor); ctx.fillRect(0, 0, n, n);
-  ctx.drawImage(img, crop.cx - lado / 2, crop.cy - lado / 2, lado, lado, 0, 0, n, n);
-}
-function cropDesenha() { const c = $('b_cv'); cropDesenhaEm(c.getContext('2d'), c.width); }
-function cropAbre(f) {
-  if (!f) return;
-  const img = new Image();
-  img.onload = () => {
-    Object.assign(crop, { img, z: 1, cx: img.width / 2, cy: img.height / 2 });
-    $('b_zoom').value = 1; $('b_main').hidden = true; $('b_crop').hidden = false; cropDesenha();
-  };
-  img.onerror = () => avisar('Imagem inválida', 'Não foi possível abrir esse arquivo como imagem.');
-  const r = new FileReader(); r.onload = () => img.src = r.result; r.readAsDataURL(f);
-}
-function cropFecha() { crop.img = null; $('b_crop').hidden = true; $('b_main').hidden = false; }
-function cropUsa() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  cropDesenhaEm(c.getContext('2d'), 64);
-  S.cfg.bancos[crop.i].img = c.toDataURL('image/jpeg', 0.9);
-  cropFecha(); salvaBancos();
-}
-(() => {
-  const cv = $('b_cv'); let ult = null;
-  cv.addEventListener('pointerdown', e => { ult = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => {
-    if (!ult || !crop.img) return;
-    const k = Math.min(crop.img.width, crop.img.height) / crop.z / cv.clientWidth; // px da tela → px da imagem
-    crop.cx -= (e.clientX - ult[0]) * k; crop.cy -= (e.clientY - ult[1]) * k; ult = [e.clientX, e.clientY]; cropDesenha();
-  });
-  cv.addEventListener('pointerup', () => ult = null);
-  cv.addEventListener('wheel', e => {
-    e.preventDefault(); crop.z = Math.min(5, Math.max(1, crop.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
-    $('b_zoom').value = crop.z; cropDesenha();
-  }, { passive: false });
-})();
-const dlg = $('dlg'), dlgCfg = $('dlgCfg'), dlgOk = $('dlgOk'), dlgBan = $('dlgBan');
+const dlg = $('dlg'), dlgCfg = $('dlgCfg'), dlgOk = $('dlgOk');
 render(); carregar();
 </script>
 </body>
